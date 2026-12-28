@@ -25,9 +25,44 @@ import {
   WelcomeMockup,
 } from './components/PhoneMockups';
 
-const STORAGE_KEY = 'pelis_guia_step_v2';
+const STORAGE_KEY = 'pelis_guia_state_v3';
 const WIREGUARD_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.wireguard.android';
+
+interface PersistedState {
+  step: number;
+  maxUnlockedStep: number;
+  doneMap: Record<string, number[]>;
+}
+
+function loadPersistedState(): PersistedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      const step =
+        typeof parsed.step === 'number' &&
+        Number.isInteger(parsed.step) &&
+        parsed.step >= 0 &&
+        parsed.step < STEPS.length
+          ? parsed.step
+          : 0;
+      const maxUnlockedStep =
+        typeof parsed.maxUnlockedStep === 'number' &&
+        Number.isInteger(parsed.maxUnlockedStep) &&
+        parsed.maxUnlockedStep >= step &&
+        parsed.maxUnlockedStep < STEPS.length
+          ? parsed.maxUnlockedStep
+          : step;
+      const doneMap =
+        parsed.doneMap && typeof parsed.doneMap === 'object' ? parsed.doneMap : {};
+      return { step, maxUnlockedStep, doneMap };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { step: 0, maxUnlockedStep: 0, doneMap: {} };
+}
 
 interface SubStep {
   cue: string;
@@ -121,22 +156,12 @@ const STEPS: StepDef[] = [
 ];
 
 export function App() {
-  const [step, setStep] = useState<number>(() => {
-    try {
-      const saved = Number(localStorage.getItem(STORAGE_KEY));
-      if (Number.isInteger(saved) && saved >= 0 && saved < STEPS.length) {
-        return saved;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return 0;
-  });
-
+  const [initial] = useState<PersistedState>(loadPersistedState);
+  const [step, setStep] = useState<number>(initial.step);
   // Track the furthest slide unlocked so Polola can jump back freely without skipping ahead
-  const [maxUnlockedStep, setMaxUnlockedStep] = useState<number>(() => step);
+  const [maxUnlockedStep, setMaxUnlockedStep] = useState<number>(initial.maxUnlockedStep);
   // Track completed (green) sub-step indices for each slide ID
-  const [doneMap, setDoneMap] = useState<Record<string, number[]>>({});
+  const [doneMap, setDoneMap] = useState<Record<string, number[]>>(initial.doneMap);
   const [dir, setDir] = useState<1 | -1>(1);
   const [phase, setPhase] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
@@ -157,15 +182,19 @@ export function App() {
   useEffect(() => {
     setPhase(0);
     setMaxUnlockedStep((prev) => Math.max(prev, step));
-    try {
-      localStorage.setItem(STORAGE_KEY, String(step));
-    } catch {
-      // ignore
-    }
     if (mainRef.current) {
       mainRef.current.scrollTop = 0;
     }
   }, [step]);
+
+  useEffect(() => {
+    try {
+      const payload: PersistedState = { step, maxUnlockedStep, doneMap };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore storage errors
+    }
+  }, [step, maxUnlockedStep, doneMap]);
 
   const goToStep = useCallback(
     (nextIdx: number) => {
