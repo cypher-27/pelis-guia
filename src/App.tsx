@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,7 +25,7 @@ import {
   WelcomeMockup,
 } from './components/PhoneMockups';
 
-const STORAGE_KEY = 'pelis_guia_step_v1';
+const STORAGE_KEY = 'pelis_guia_step_v2';
 const WIREGUARD_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.wireguard.android';
 
@@ -62,7 +62,7 @@ const STEPS: StepDef[] = [
       { cue: 'Primero', text: 'Toca el botón azul de abajo para abrir WireGuard en Google Play.' },
       { cue: 'Luego', text: 'Dale en “Instalar” y espera unos segundos a que se baje.' },
     ],
-    nextLabel: 'Ya la instalé',
+    nextLabel: 'Siguiente: Cargar llave',
   },
   {
     id: 'import-conf',
@@ -71,21 +71,21 @@ const STEPS: StepDef[] = [
     description: 'Vamos paso a paso con el archivo pelis.conf que te mandé en WhatsApp:',
     subSteps: [
       { cue: '1. En WhatsApp', text: 'Toca el archivo pelis.conf para descargarlo en tu cel.' },
-      { cue: '2. En WireGuard', text: 'Toca el botón azul “+” → “Importar desde archivo”.' },
+      { cue: '2. En WireGuard', text: 'Toca el botón “+” → “Importar desde archivo”.' },
       { cue: '3. En tus archivos', text: 'Selecciona pelis.conf en Descargas y ¡listo!' },
     ],
-    nextLabel: 'Ya agregué pelis.conf',
+    nextLabel: 'Siguiente: Prender VPN',
   },
   {
     id: 'toggle-vpn',
     tag: 'Paso 3 de 6',
     title: 'Prende la llave (VPN)',
-    description: 'Ya te aparecerá el túnel “pelis” en WireGuard. Solo actívalo:',
+    description: 'Ya te aparecerá el túnel “Pelis” en WireGuard. Solo actívalo:',
     subSteps: [
-      { cue: 'Primero', text: 'Toca el switch de “pelis” (si Android pide permiso, dale Aceptar).' },
+      { cue: 'Primero', text: 'Toca el switch de “Pelis” (si Android pide permiso, dale Aceptar).' },
       { cue: '¡Listo!', text: 'Verás una llavecita arriba. Tu internet normal sigue igual de rápido.' },
     ],
-    nextLabel: 'Ya está prendida',
+    nextLabel: 'Siguiente: Crear cuenta',
   },
   {
     id: 'register',
@@ -93,11 +93,11 @@ const STEPS: StepDef[] = [
     title: 'Crea tu cuenta',
     description: 'Ya con la llave prendida, abre el link de invitación que te mandé en WhatsApp:',
     subSteps: [
-      { cue: '1. Abre el link', text: 'Si abre en WhatsApp, toca ⋮ arriba → “Abrir en Chrome”.' },
+      { cue: '1. Abre el link', text: 'Si abre en WhatsApp, toca ⋮ → “Abrir en Chrome”.' },
       { cue: '2. Tus datos', text: 'Pon tu usuario, nombre y contraseña (el código ya viene lleno).' },
       { cue: '3. Tu huella', text: 'Guarda tu huella al terminar para entrar siempre en un toque.' },
     ],
-    nextLabel: 'Ya creé mi cuenta',
+    nextLabel: 'Siguiente: Instalar app',
   },
   {
     id: 'install-pwa',
@@ -105,11 +105,11 @@ const STEPS: StepDef[] = [
     title: 'Déjala como app en tu cel',
     description: 'Con Pelis abierto en Chrome, guárdala en tu pantalla de inicio:',
     subSteps: [
-      { cue: '1. Menú Chrome', text: 'Toca los 3 puntitos (⋮) arriba a la derecha.' },
+      { cue: '1. Menú Chrome', text: 'Toca los 3 puntitos (⋮) en Chrome.' },
       { cue: '2. Instalar', text: 'Toca “Agregar a pantalla principal” o “Instalar aplicación”.' },
       { cue: '3. ¡Hecho!', text: 'Confirma en “Instalar” y ya tendrás el ícono de Pelis.' },
     ],
-    nextLabel: '¡Ya tengo el ícono!',
+    nextLabel: 'Siguiente: Ver cómo se usa',
   },
   {
     id: 'tour',
@@ -133,6 +133,10 @@ export function App() {
     return 0;
   });
 
+  // Track the furthest slide unlocked so Polola can jump back freely without skipping ahead
+  const [maxUnlockedStep, setMaxUnlockedStep] = useState<number>(() => step);
+  // Track completed (green) sub-step indices for each slide ID
+  const [doneMap, setDoneMap] = useState<Record<string, number[]>>({});
   const [dir, setDir] = useState<1 | -1>(1);
   const [phase, setPhase] = useState(0);
   const [showHelp, setShowHelp] = useState(false);
@@ -142,12 +146,17 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   const current = STEPS[step];
+  const subSteps = current.subSteps ?? [];
+  const totalSubs = subSteps.length;
+  const doneSubs = doneMap[current.id] ?? [];
+  const allSubsDone = totalSubs === 0 || doneSubs.length >= totalSubs;
+
   const isFirst = step === 0;
   const isLast = step === STEPS.length - 1;
 
-  // Reset sub-step when changing step
   useEffect(() => {
     setPhase(0);
+    setMaxUnlockedStep((prev) => Math.max(prev, step));
     try {
       localStorage.setItem(STORAGE_KEY, String(step));
     } catch {
@@ -158,12 +167,49 @@ export function App() {
     }
   }, [step]);
 
-  function goToStep(nextIdx: number) {
-    if (nextIdx === step || nextIdx < 0 || nextIdx >= STEPS.length) return;
-    setCelebrated(false);
-    setDir(nextIdx > step ? 1 : -1);
-    setStep(nextIdx);
-  }
+  const goToStep = useCallback(
+    (nextIdx: number) => {
+      if (nextIdx === step || nextIdx < 0 || nextIdx >= STEPS.length) return;
+      // Block jumping forward past current step unless all sub-steps are green
+      if (nextIdx > step && nextIdx > maxUnlockedStep && !allSubsDone) return;
+      setCelebrated(false);
+      setDir(nextIdx > step ? 1 : -1);
+      setStep(nextIdx);
+    },
+    [step, maxUnlockedStep, allSubsDone]
+  );
+
+  const handleContinue = useCallback(() => {
+    if (isLast) {
+      setCelebrated(true);
+      return;
+    }
+
+    // No sub-steps (Welcome screen) -> go straight to Step 1
+    if (totalSubs === 0) {
+      setMaxUnlockedStep((m) => Math.max(m, step + 1));
+      setDir(1);
+      setStep(step + 1);
+      return;
+    }
+
+    // All sub-steps already green -> advance to next slide!
+    if (allSubsDone) {
+      setMaxUnlockedStep((m) => Math.max(m, step + 1));
+      setDir(1);
+      setStep(step + 1);
+      return;
+    }
+
+    // Otherwise mark current sub-step green and move to the next pending sub-step
+    const nextDone = doneSubs.includes(phase) ? doneSubs : [...doneSubs, phase];
+    setDoneMap((prev) => ({ ...prev, [current.id]: nextDone }));
+
+    const nextPending = subSteps.findIndex((_, idx) => !nextDone.includes(idx));
+    if (nextPending !== -1) {
+      setPhase(nextPending);
+    }
+  }, [isLast, totalSubs, allSubsDone, step, doneSubs, phase, current.id, subSteps]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -172,12 +218,12 @@ export function App() {
         setCelebrated(false);
         return;
       }
-      if (e.key === 'ArrowRight' && step < STEPS.length - 1) goToStep(step + 1);
+      if (e.key === 'ArrowRight') handleContinue();
       if (e.key === 'ArrowLeft' && step > 0) goToStep(step - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step]);
+  }, [step, handleContinue, goToStep]);
 
   function handleTouchStart(e: React.TouchEvent) {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -188,20 +234,34 @@ export function App() {
     const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) < 55) return;
-    if (dx < 0 && step < STEPS.length - 1) goToStep(step + 1);
+    if (dx < 0) handleContinue();
     if (dx > 0 && step > 0) goToStep(step - 1);
   }
 
-  function handleNext() {
-    if (!isLast) {
-      goToStep(step + 1);
-    } else {
-      setCelebrated(true);
+  function selectSubStep(idx: number) {
+    // Tapping an already-active sub-step marks it green and advances; tapping another focuses it
+    if (idx === phase && !doneSubs.includes(idx)) {
+      const nextDone = [...doneSubs, idx];
+      setDoneMap((prev) => ({ ...prev, [current.id]: nextDone }));
+      const nextPending = subSteps.findIndex((_, i) => !nextDone.includes(i));
+      if (nextPending !== -1) setPhase(nextPending);
+      return;
     }
+    setPhase(idx);
   }
 
-  function selectSubStep(idx: number) {
-    setPhase(idx);
+  // Dynamic primary button text so Polola always knows exactly what the button will do
+  let ctaLabel = current.nextLabel;
+  let ctaShowsCheck = isLast;
+  if (totalSubs > 0 && !allSubsDone) {
+    const simulatedNextDone = doneSubs.includes(phase) ? doneSubs : [...doneSubs, phase];
+    const nextPendingIdx = subSteps.findIndex((_, idx) => !simulatedNextDone.includes(idx));
+    if (nextPendingIdx === -1) {
+      ctaLabel = `Listo, marcar paso ${phase + 1}`;
+      ctaShowsCheck = true;
+    } else {
+      ctaLabel = `Listo, ver paso ${nextPendingIdx + 1}`;
+    }
   }
 
   return (
@@ -256,27 +316,35 @@ export function App() {
           </div>
 
           <div className="grid grid-cols-7 gap-1.5" role="tablist" aria-label="Pasos de la guía">
-            {STEPS.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={idx === step}
-                aria-label={s.title}
-                onClick={() => goToStep(idx)}
-                className="py-0.5 cursor-pointer group"
-              >
-                <div
-                  className={`h-1 rounded-full transition-all duration-300 ${
-                    idx < step
-                      ? 'bg-[#30D158]'
-                      : idx === step
-                        ? 'bg-white'
-                        : 'bg-white/15 group-hover:bg-white/30'
-                  }`}
-                />
-              </button>
-            ))}
+            {STEPS.map((s, idx) => {
+              const unlocked = idx <= maxUnlockedStep || (idx === step + 1 && allSubsDone);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  disabled={!unlocked}
+                  aria-selected={idx === step}
+                  aria-label={s.title}
+                  onClick={() => goToStep(idx)}
+                  className={`py-0.5 group ${unlocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                >
+                  <div
+                    className={`h-1 rounded-full transition-all duration-300 ${
+                      idx < step
+                        ? 'bg-[#30D158]'
+                        : idx === step
+                          ? allSubsDone && totalSubs > 0
+                            ? 'bg-[#30D158]'
+                            : 'bg-white'
+                          : unlocked
+                            ? 'bg-white/30 group-hover:bg-white/50'
+                            : 'bg-white/12'
+                    }`}
+                  />
+                </button>
+              );
+            })}
           </div>
         </div>
       </header>
@@ -310,7 +378,7 @@ export function App() {
             </p>
           </div>
 
-          {/* Animated Phone Mockup (synced with phase) */}
+          {/* Animated Phone Mockup */}
           <div>
             {step === 0 && <WelcomeMockup />}
             {step === 1 && <PlayStoreMockup phase={phase} />}
@@ -362,61 +430,77 @@ export function App() {
             </a>
           )}
 
-          {/* Manual Interactive Sub-Steps List (Steps 1–5) */}
-          {current.subSteps && current.subSteps.length > 0 && (
+          {/* Gated Manual Sub-Steps Checklist (Steps 1–5) */}
+          {totalSubs > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[10.5px] text-[#8E8E93]">
-                  Toca cada paso para verlo en el cel
+                  {allSubsDone
+                    ? '¡Todos listos! Ya puedes avanzar ✓'
+                    : 'Completa cada punto para avanzar'}
                 </span>
-                <span className="text-[10.5px] text-[#8E8E93] tabular-nums">
-                  {phase + 1} / {current.subSteps.length}
+                <span
+                  className={`text-[10.5px] font-medium tabular-nums ${
+                    allSubsDone ? 'text-[#30D158]' : 'text-[#8E8E93]'
+                  }`}
+                >
+                  {doneSubs.length}/{totalSubs} ✓
                 </span>
               </div>
 
               <div className="space-y-1.5">
-                {current.subSteps.map((sub, idx) => {
+                {subSteps.map((sub, idx) => {
                   const isActive = idx === phase;
-                  const isDone = idx < phase;
+                  const isDone = doneSubs.includes(idx);
                   return (
                     <button
                       key={sub.cue}
                       type="button"
                       onClick={() => selectSubStep(idx)}
                       className={`relative w-full text-left overflow-hidden rounded-xl px-3 py-2 border transition-all duration-200 flex items-center gap-2.5 cursor-pointer ${
-                        isActive
-                          ? 'bg-white/[0.1] border-white/30 shadow-sm'
-                          : isDone
-                            ? 'bg-[#121216]/90 border-white/[0.08] opacity-85 hover:opacity-100'
+                        isDone
+                          ? isActive
+                            ? 'bg-[#30D158]/16 border-[#30D158]/55 shadow-sm'
+                            : 'bg-[#30D158]/10 border-[#30D158]/30 hover:border-[#30D158]/50'
+                          : isActive
+                            ? 'bg-white/[0.1] border-white/35 shadow-sm'
                             : 'bg-[#121216]/75 border-white/[0.07] opacity-70 hover:opacity-100 hover:border-white/15'
                       }`}
                     >
                       <span
                         className={`w-5 h-5 rounded-full text-[10.5px] font-semibold flex items-center justify-center shrink-0 transition-colors ${
                           isDone
-                            ? 'bg-[#30D158]/20 text-[#30D158]'
+                            ? 'bg-[#30D158] text-black'
                             : isActive
                               ? 'bg-white text-black'
                               : 'bg-white/[0.1] text-[#D1D1D6]'
                         }`}
                       >
-                        {isDone ? <Check className="w-3 h-3" strokeWidth={2.6} /> : idx + 1}
+                        {isDone ? <Check className="w-3 h-3" strokeWidth={2.8} /> : idx + 1}
                       </span>
 
                       <p className="text-[12px] leading-snug flex-1">
                         <span
                           className={`font-semibold mr-1 ${
-                            isActive ? 'text-white' : 'text-[#D1D1D6]'
+                            isDone ? 'text-[#30D158]' : isActive ? 'text-white' : 'text-[#D1D1D6]'
                           }`}
                         >
                           {sub.cue}:
                         </span>
-                        <span className={isActive ? 'text-[#F5F5F7]' : 'text-[#A1A1A6]'}>
+                        <span
+                          className={
+                            isDone
+                              ? 'text-[#E5E5EA]'
+                              : isActive
+                                ? 'text-[#F5F5F7]'
+                                : 'text-[#A1A1A6]'
+                          }
+                        >
                           {sub.text}
                         </span>
                       </p>
 
-                      {!isActive && (
+                      {!isDone && !isActive && (
                         <ChevronRight className="w-3.5 h-3.5 text-[#636366] shrink-0" />
                       )}
                     </button>
@@ -445,11 +529,15 @@ export function App() {
 
           <button
             type="button"
-            onClick={handleNext}
-            className="flex-1 h-11 px-5 rounded-full bg-white text-black hover:bg-white/90 font-semibold text-[14px] active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+            onClick={handleContinue}
+            className={`flex-1 h-11 px-5 rounded-full font-semibold text-[14px] active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer ${
+              totalSubs > 0 && allSubsDone
+                ? 'bg-[#30D158] text-black hover:bg-[#30D158]/90 shadow-[0_6px_22px_rgba(48,209,88,0.3)]'
+                : 'bg-white text-black hover:bg-white/90'
+            }`}
           >
-            <span>{current.nextLabel}</span>
-            {isLast ? (
+            <span>{ctaLabel}</span>
+            {ctaShowsCheck ? (
               <Check className="w-4 h-4" strokeWidth={2.5} />
             ) : (
               <ArrowRight className="w-4 h-4" />
@@ -502,7 +590,11 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => goToStep(0)}
+                onClick={() => {
+                  setDoneMap({});
+                  setMaxUnlockedStep(0);
+                  goToStep(0);
+                }}
                 className="w-full h-9 rounded-full text-[12.5px] text-[#8E8E93] hover:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -543,7 +635,7 @@ export function App() {
             <div className="space-y-2.5 text-[13px] text-[#A1A1A6] leading-relaxed">
               <p>
                 <strong className="text-white">1. No abre Pelis:</strong> entra a WireGuard y
-                checa que el switch de <strong>pelis</strong> esté prendido (debe verse una
+                checa que el switch de <strong>Pelis</strong> esté prendido (debe verse una
                 llavecita arriba).
               </p>
               <p>

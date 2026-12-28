@@ -9,15 +9,12 @@ import {
   FileCode2,
   Film,
   Fingerprint,
-  FolderOpen,
   Heart,
   KeyRound,
   Link2,
   MoreVertical,
-  Plus,
   Search,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   Star,
   Users,
@@ -77,7 +74,7 @@ function AndroidFrame({
     <div className="mx-auto w-[244px] sm:w-[260px] rounded-[28px] bg-[#16161B] p-[6px] border border-white/[0.14] shadow-[0_18px_50px_rgba(0,0,0,0.8)]">
       <div className="relative h-[256px] sm:h-[272px] w-full rounded-[22px] bg-[#0B0B0E] overflow-hidden flex flex-col border border-white/[0.06]">
         {/* Android Status Bar */}
-        <div className="relative z-20 h-6 px-3.5 flex items-center justify-between text-[9.5px] font-medium text-[#D1D1D6] bg-black/55 shrink-0">
+        <div className="relative z-20 h-6 px-3.5 flex items-center justify-between text-[9.5px] font-medium text-[#D1D1D6] bg-black/75 shrink-0">
           <span className="tabular-nums">9:41</span>
           <span className="w-2 h-2 rounded-full bg-[#1C1C22] ring-1 ring-white/10" />
           <div className="flex items-center gap-1.5">
@@ -100,7 +97,7 @@ function AndroidFrame({
         </div>
 
         {/* Android Gesture Bar */}
-        <div className="h-2.5 bg-black/55 flex items-center justify-center shrink-0">
+        <div className="h-2.5 bg-black/75 flex items-center justify-center shrink-0">
           <div className="w-14 h-[3px] rounded-full bg-white/25" />
         </div>
       </div>
@@ -160,68 +157,46 @@ export function WelcomeMockup() {
 }
 
 /* ========================================================================== */
-/* STEP 1: INSTALL WIREGUARD FROM GOOGLE PLAY (phase 0 | 1)                   */
+/* STEP 1: INSTALL WIREGUARD FROM GOOGLE PLAY (Real screenshot!)              */
 /* ========================================================================== */
 export function PlayStoreMockup({ phase }: { phase: number }) {
   return (
     <AndroidFrame phaseKey={`ps-${phase}`}>
-      <div className="p-3.5 h-full flex flex-col bg-[#101114]">
-        <div className="flex items-center justify-between text-[10.5px] text-[#8E8E93] mb-2.5">
-          <span className="font-semibold text-[#D1D1D6]">Google Play</span>
-          <Search className="w-3.5 h-3.5" />
-        </div>
+      <div className="relative h-full w-full bg-[#131314]">
+        <img
+          src="./screens/play.webp"
+          alt="WireGuard en Google Play"
+          className="w-full h-full object-cover object-top"
+        />
 
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#88171A] border border-white/15 flex items-center justify-center shadow-lg shrink-0">
-            <ShieldCheck className="w-6 h-6 text-white" strokeWidth={2} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[14.5px] font-semibold text-white leading-tight">WireGuard</p>
-            <p className="text-[10px] text-[#30D158] mt-0.5">WireGuard Development Team</p>
-            <p className="text-[9.5px] text-[#8E8E93]">Gratis · Sin anuncios</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 my-3 py-2 border-y border-white/[0.07] text-center">
-          <div>
-            <p className="text-[10.5px] font-semibold text-white">4.7 ★</p>
-            <p className="text-[8.5px] text-[#8E8E93]">Reseñas</p>
-          </div>
-          <div>
-            <p className="text-[10.5px] font-semibold text-white">12 MB</p>
-            <p className="text-[8.5px] text-[#8E8E93]">Ligera</p>
-          </div>
-          <div>
-            <p className="text-[10.5px] font-semibold text-white">10M+</p>
-            <p className="text-[8.5px] text-[#8E8E93]">Descargas</p>
-          </div>
-        </div>
-
-        <div className="relative mt-auto">
-          {phase === 0 ? (
-            <div className="h-9 rounded-full bg-[#0A84FF] text-white text-[12.5px] font-semibold flex items-center justify-center shadow-lg">
-              Instalar
+        {phase === 0 ? (
+          <>
+            <TapIndicator top="38%" left="72%" color="blue" />
+            <div className="absolute inset-x-2.5 bottom-2.5 rounded-xl bg-black/82 backdrop-blur-md border border-white/15 px-2.5 py-1.5 text-center text-[10px] text-[#E5E5EA]">
+              Es esta del <strong className="text-white">dragón rojo</strong> · dale en{' '}
+              <strong className="text-[#64D2FF]">Instalar</strong>
             </div>
-          ) : (
-            <div className="space-y-1.5">
-              <div className="h-9 rounded-full bg-[#30D158] text-black text-[12.5px] font-semibold flex items-center justify-center gap-1.5 animate-pop-in">
-                <Check className="w-4 h-4" strokeWidth={2.6} />
-                <span>¡Instalada!</span>
+          </>
+        ) : (
+          <div className="absolute inset-0 bg-black/55 backdrop-blur-[1.5px] flex items-end p-3">
+            <div className="w-full rounded-2xl bg-[#121216]/95 border border-[#30D158]/45 p-3 text-center space-y-1.5 animate-pop-in">
+              <div className="mx-auto w-8 h-8 rounded-full bg-[#30D158]/20 text-[#30D158] flex items-center justify-center">
+                <Check className="w-4.5 h-4.5" strokeWidth={2.6} />
               </div>
-              <div className="h-1 rounded-full bg-white/10 overflow-hidden">
-                <div className="h-full bg-[#30D158] rounded-full animate-install-bar" />
-              </div>
+              <p className="text-[11.5px] font-semibold text-white">¡WireGuard lista!</p>
+              <p className="text-[9.5px] text-[#A1A1A6]">
+                Cuando termine de instalarse, ya podemos cargar tu llave.
+              </p>
             </div>
-          )}
-          {phase === 0 && <TapIndicator top="55%" left="62%" color="white" />}
-        </div>
+          </div>
+        )}
       </div>
     </AndroidFrame>
   );
 }
 
 /* ========================================================================== */
-/* STEP 2: IMPORT pelis.conf (phase 0 | 1 | 2)                                */
+/* STEP 2: IMPORT pelis.conf (Real WireGuard bottom sheet screenshot!)        */
 /* ========================================================================== */
 export function ImportConfMockup({ phase }: { phase: number }) {
   return (
@@ -267,33 +242,21 @@ export function ImportConfMockup({ phase }: { phase: number }) {
       )}
 
       {phase === 1 && (
-        <div className="h-full flex flex-col bg-[#121216] p-3">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-[14px] font-semibold text-white">WireGuard</p>
-            <MoreVertical className="w-3.5 h-3.5 text-[#8E8E93]" />
+        <div className="relative h-full w-full bg-[#0E0E13]">
+          <img
+            src="./screens/wg_import.webp"
+            alt="Menú de importar archivo en WireGuard"
+            className="w-full h-full object-cover object-bottom"
+          />
+          <div className="absolute inset-x-2.5 top-2.5 rounded-xl bg-white/[0.08] backdrop-blur-md border border-white/12 px-2.5 py-2 text-center">
+            <p className="text-[10px] font-medium text-white">
+              Al tocar el botón <strong className="text-[#64D2FF]">“+”</strong> en WireGuard sale esto:
+            </p>
+            <p className="text-[9px] text-[#A1A1A6] mt-0.5">
+              En español: “Importar desde archivo o archivo comprimido”
+            </p>
           </div>
-
-          <div className="flex-1 flex flex-col items-center justify-center text-center opacity-40">
-            <ShieldCheck className="w-7 h-7 text-[#8E8E93] mb-1" />
-            <p className="text-[10px] text-[#8E8E93]">Sin túneles todavía</p>
-          </div>
-
-          <div className="relative rounded-2xl bg-[#1E1E24] border border-white/12 p-1.5 space-y-1 shadow-2xl mb-10 animate-pop-in">
-            <div className="relative flex items-center gap-2 px-2 py-1.5 rounded-xl bg-[#0A84FF]/22 border border-[#0A84FF]/45 text-white">
-              <FolderOpen className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
-              <span className="text-[10px] font-semibold leading-tight">
-                Importar desde archivo o archivo comprimido
-              </span>
-              <TapIndicator top="52%" left="72%" color="blue" />
-            </div>
-            <div className="px-2 py-1 text-[9.5px] text-[#8E8E93]">
-              Escanear desde código QR
-            </div>
-          </div>
-
-          <div className="absolute bottom-2.5 right-3 w-9 h-9 rounded-2xl bg-[#0A84FF] text-white flex items-center justify-center shadow-lg">
-            <Plus className="w-4.5 h-4.5" />
-          </div>
+          <TapIndicator top="67%" left="38%" color="blue" />
         </div>
       )}
 
@@ -338,76 +301,53 @@ export function ImportConfMockup({ phase }: { phase: number }) {
 }
 
 /* ========================================================================== */
-/* STEP 3: TURN ON VPN SWITCH (phase 0 | 1)                                   */
+/* STEP 3: TURN ON VPN SWITCH (Real WireGuard Pelis switch screenshot!)       */
 /* ========================================================================== */
 export function ToggleVpnMockup({ phase }: { phase: number }) {
   const isOn = phase === 1;
 
   return (
     <AndroidFrame vpnActive={isOn} phaseKey={`vpn-${phase}`}>
-      <div className="h-full flex flex-col bg-[#121216] p-3.5">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-[14px] font-semibold text-white">WireGuard</p>
-          <MoreVertical className="w-3.5 h-3.5 text-[#8E8E93]" />
-        </div>
+      <div className="relative h-full w-full bg-[#0E0E13]">
+        <img
+          src="./screens/wg_switch.webp"
+          alt="Túnel Pelis encendido en WireGuard"
+          className="w-full h-full object-cover object-top"
+        />
 
-        <div
-          className={`relative rounded-2xl p-3 border transition-all duration-300 flex items-center justify-between ${
-            isOn
-              ? 'bg-[#30D158]/12 border-[#30D158]/40'
-              : 'bg-white/[0.05] border-white/[0.09]'
-          }`}
-        >
-          <div>
-            <p className="text-[13.5px] font-semibold text-white">pelis</p>
-            <p
-              className={`text-[10px] mt-0.5 font-medium transition-colors ${
-                isOn ? 'text-[#30D158]' : 'text-[#8E8E93]'
-              }`}
-            >
-              {isOn ? 'Conectado · Llave activa' : 'Inactivo · Toca para prender'}
+        {!isOn ? (
+          <>
+            <TapIndicator top="22%" left="89%" color="green" />
+            <div className="absolute inset-x-3 bottom-3 rounded-xl bg-white/[0.07] backdrop-blur-md border border-white/12 p-2.5 space-y-1">
+              <p className="text-[10.5px] font-semibold text-white">
+                Toca el switch de “Pelis”
+              </p>
+              <p className="text-[9.5px] text-[#A1A1A6] leading-snug">
+                La primera vez Android te pedirá permiso (“Solicitud de conexión”), solo dale en{' '}
+                <strong className="text-white">Aceptar</strong>.
+              </p>
+            </div>
+          </>
+        ) : (
+          <div className="absolute inset-x-3 bottom-3 rounded-xl bg-[#30D158]/16 backdrop-blur-md border border-[#30D158]/45 p-2.5 space-y-1 animate-pop-in">
+            <div className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#30D158] shrink-0" />
+              <p className="text-[10.5px] font-semibold text-[#30D158]">
+                ¡Conectado! Llave activa
+              </p>
+            </div>
+            <p className="text-[9.5px] text-[#E5E5EA] leading-snug">
+              Verás una llavecita arriba en tu cel. Tu internet normal sigue igual de rápido.
             </p>
           </div>
-
-          <div
-            className={`relative w-11 h-6.5 rounded-full p-1 transition-colors duration-300 ${
-              isOn ? 'bg-[#30D158]' : 'bg-white/20'
-            }`}
-          >
-            <div
-              className={`w-4.5 h-4.5 rounded-full bg-white shadow transition-transform duration-300 ${
-                isOn ? 'translate-x-4.5' : 'translate-x-0'
-              }`}
-            />
-          </div>
-
-          {!isOn && <TapIndicator top="50%" left="84%" color="green" />}
-        </div>
-
-        <div className="mt-auto rounded-xl bg-white/[0.04] border border-white/[0.07] p-3 space-y-1">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isOn ? 'bg-[#30D158]' : 'bg-[#636366]'
-              }`}
-            />
-            <span className="text-[10.5px] font-medium text-[#E5E5EA]">
-              {isOn ? '¡Ya puedes entrar a Pelis!' : 'Primera vez: dale en Aceptar'}
-            </span>
-          </div>
-          <p className="text-[10px] text-[#8E8E93] leading-snug">
-            {isOn
-              ? 'Verás una llavecita arriba. Tu internet normal sigue igual de rápido.'
-              : 'Android mostrará “Solicitud de conexión”, solo acepta para activar la llave.'}
-          </p>
-        </div>
+        )}
       </div>
     </AndroidFrame>
   );
 }
 
 /* ========================================================================== */
-/* STEP 4: OPEN INVITE LINK + REGISTER + FINGERPRINT (phase 0 | 1 | 2)        */
+/* STEP 4: OPEN INVITE LINK + REGISTER + FINGERPRINT                          */
 /* ========================================================================== */
 export function RegisterMockup({ phase }: { phase: number }) {
   return (
@@ -499,7 +439,7 @@ export function RegisterMockup({ phase }: { phase: number }) {
 }
 
 /* ========================================================================== */
-/* STEP 5: INSTALL PWA ON ANDROID CHROME (phase 0 | 1 | 2)                    */
+/* STEP 5: INSTALL PWA ON ANDROID CHROME (Real Chrome menu screenshot!)       */
 /* ========================================================================== */
 export function InstallPwaMockup({ phase }: { phase: number }) {
   return (
@@ -532,36 +472,15 @@ export function InstallPwaMockup({ phase }: { phase: number }) {
       )}
 
       {phase === 1 && (
-        <div className="h-full flex flex-col bg-black relative">
-          <div className="px-2.5 py-1.5 bg-[#1A1A20] border-b border-white/10 flex items-center gap-2 opacity-45">
-            <div className="flex-1 h-6.5 px-2.5 rounded-full bg-black/50 flex items-center text-[9.5px] text-[#A1A1A6]">
-              Pelis · Chrome
-            </div>
-            <MoreVertical className="w-3.5 h-3.5 text-white" />
-          </div>
-
-          <div className="absolute top-1.5 right-2 w-[178px] rounded-2xl bg-[#22222A] border border-white/15 shadow-2xl p-1.5 space-y-0.5 animate-pop-in">
-            <div className="px-2 py-1 text-[10px] text-[#8E8E93]">Nueva pestaña</div>
-            <div className="relative px-2 py-1.5 rounded-xl bg-[#0A84FF]/22 border border-[#0A84FF]/55 flex items-center gap-1.5 text-white">
-              <Smartphone className="w-3.5 h-3.5 text-[#64D2FF] shrink-0" />
-              <span className="text-[9.5px] font-semibold leading-tight">
-                Agregar a pantalla principal / Instalar app
-              </span>
-              <TapIndicator top="55%" left="72%" color="blue" />
-            </div>
-            <div className="px-2 py-1 text-[10px] text-[#8E8E93]">Compartir…</div>
-          </div>
-
-          <div className="mt-auto m-2.5 rounded-xl bg-[#18181E] border border-white/10 p-2.5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#141418] border border-white/15 flex items-center justify-center">
-                <Film className="w-3.5 h-3.5 text-white" />
-              </div>
-              <p className="text-[10.5px] font-semibold text-white">Instalar Pelis</p>
-            </div>
-            <span className="px-2.5 py-1 rounded-full bg-[#0A84FF] text-[9.5px] font-semibold text-white">
-              Instalar
-            </span>
+        <div className="relative h-full w-full bg-black">
+          <img
+            src="./screens/chrome_menu.webp"
+            alt="Menú de Chrome Android para instalar aplicación"
+            className="w-full h-full object-cover object-center"
+          />
+          <TapIndicator top="48%" left="62%" color="blue" />
+          <div className="absolute left-2 bottom-10 max-w-[140px] rounded-xl bg-black/85 backdrop-blur-md border border-[#0A84FF]/45 px-2 py-1.5 text-[9px] text-[#E5E5EA] leading-tight shadow-lg">
+            En español: <strong className="text-[#64D2FF]">Agregar a pantalla principal / Instalar app</strong>
           </div>
         </div>
       )}
