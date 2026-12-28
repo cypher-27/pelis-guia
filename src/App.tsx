@@ -3,12 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronRight,
   ExternalLink,
   Film,
   Heart,
   HelpCircle,
-  Pause,
-  Play,
   RotateCcw,
   ShieldCheck,
   Smartphone,
@@ -29,7 +28,6 @@ import {
 const STORAGE_KEY = 'pelis_guia_step_v1';
 const WIREGUARD_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.wireguard.android';
-const PHASE_MS = 3200;
 
 interface SubStep {
   cue: string;
@@ -48,7 +46,7 @@ interface StepDef {
 const STEPS: StepDef[] = [
   {
     id: 'welcome',
-    tag: 'Hecho para ti ❤️',
+    tag: 'Bienvenida',
     title: 'Hola, Polola 🎬',
     description:
       'Hice esta app privada solo para nosotros dos: para guardar nuestras pelis y series y elegir qué ver juntos.',
@@ -137,7 +135,6 @@ export function App() {
 
   const [dir, setDir] = useState<1 | -1>(1);
   const [phase, setPhase] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [celebrated, setCelebrated] = useState(false);
 
@@ -145,14 +142,12 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   const current = STEPS[step];
-  const phaseCount = current.subSteps?.length ?? 0;
   const isFirst = step === 0;
   const isLast = step === STEPS.length - 1;
 
-  // Reset sub-step animation when changing step
+  // Reset sub-step when changing step
   useEffect(() => {
     setPhase(0);
-    setPaused(false);
     try {
       localStorage.setItem(STORAGE_KEY, String(step));
     } catch {
@@ -162,15 +157,6 @@ export function App() {
       mainRef.current.scrollTop = 0;
     }
   }, [step]);
-
-  // Synchronized auto-advance between phone mockup and active instruction row
-  useEffect(() => {
-    if (phaseCount <= 1 || paused) return;
-    const id = window.setInterval(() => {
-      setPhase((p) => (p + 1) % phaseCount);
-    }, PHASE_MS);
-    return () => window.clearInterval(id);
-  }, [phaseCount, paused, step]);
 
   function goToStep(nextIdx: number) {
     if (nextIdx === step || nextIdx < 0 || nextIdx >= STEPS.length) return;
@@ -216,7 +202,6 @@ export function App() {
 
   function selectSubStep(idx: number) {
     setPhase(idx);
-    setPaused(true);
   }
 
   return (
@@ -308,7 +293,7 @@ export function App() {
           {/* Heading */}
           <div className="text-center space-y-1 px-1">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/[0.07] border border-white/[0.08] text-[10.5px] font-medium text-[#D1D1D6]">
-              {isFirst || isLast ? (
+              {isLast ? (
                 <Heart className="w-2.5 h-2.5 fill-[#FF453A] text-[#FF453A]" />
               ) : (
                 <Sparkles className="w-2.5 h-2.5 text-[#F5C451]" />
@@ -377,30 +362,16 @@ export function App() {
             </a>
           )}
 
-          {/* Synchronized Interactive Sub-Steps List (Steps 1–5) */}
+          {/* Manual Interactive Sub-Steps List (Steps 1–5) */}
           {current.subSteps && current.subSteps.length > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[10.5px] text-[#8E8E93]">
-                  Toca cualquier paso para verlo con calma
+                  Toca cada paso para verlo en el cel
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setPaused((p) => !p)}
-                  className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#A1A1A6] hover:text-white cursor-pointer"
-                >
-                  {paused ? (
-                    <>
-                      <Play className="w-3 h-3 fill-current" />
-                      <span>Reanudar</span>
-                    </>
-                  ) : (
-                    <>
-                      <Pause className="w-3 h-3" />
-                      <span>Pausar</span>
-                    </>
-                  )}
-                </button>
+                <span className="text-[10.5px] text-[#8E8E93] tabular-nums">
+                  {phase + 1} / {current.subSteps.length}
+                </span>
               </div>
 
               <div className="space-y-1.5">
@@ -412,21 +383,21 @@ export function App() {
                       key={sub.cue}
                       type="button"
                       onClick={() => selectSubStep(idx)}
-                      className={`relative w-full text-left overflow-hidden rounded-xl px-3 py-2 border transition-all duration-300 flex items-start gap-2.5 cursor-pointer ${
+                      className={`relative w-full text-left overflow-hidden rounded-xl px-3 py-2 border transition-all duration-200 flex items-center gap-2.5 cursor-pointer ${
                         isActive
-                          ? 'bg-white/[0.09] border-white/25 shadow-sm'
+                          ? 'bg-white/[0.1] border-white/30 shadow-sm'
                           : isDone
-                            ? 'bg-[#121216]/90 border-white/[0.07] opacity-80 hover:opacity-100'
-                            : 'bg-[#121216]/70 border-white/[0.06] opacity-55 hover:opacity-90'
+                            ? 'bg-[#121216]/90 border-white/[0.08] opacity-85 hover:opacity-100'
+                            : 'bg-[#121216]/75 border-white/[0.07] opacity-70 hover:opacity-100 hover:border-white/15'
                       }`}
                     >
                       <span
-                        className={`mt-0.5 w-4.5 h-4.5 rounded-full text-[10px] font-semibold flex items-center justify-center shrink-0 transition-colors ${
+                        className={`w-5 h-5 rounded-full text-[10.5px] font-semibold flex items-center justify-center shrink-0 transition-colors ${
                           isDone
                             ? 'bg-[#30D158]/20 text-[#30D158]'
                             : isActive
                               ? 'bg-white text-black'
-                              : 'bg-white/[0.09] text-[#A1A1A6]'
+                              : 'bg-white/[0.1] text-[#D1D1D6]'
                         }`}
                       >
                         {isDone ? <Check className="w-3 h-3" strokeWidth={2.6} /> : idx + 1}
@@ -445,13 +416,8 @@ export function App() {
                         </span>
                       </p>
 
-                      {/* Smooth progress bar at the bottom of the active sub-step */}
-                      {isActive && !paused && (
-                        <div
-                          key={`prog-${step}-${phase}`}
-                          className="animate-step-progress absolute bottom-0 left-0 right-0 h-[2px] bg-white/75"
-                          style={{ animationDuration: `${PHASE_MS}ms` }}
-                        />
+                      {!isActive && (
+                        <ChevronRight className="w-3.5 h-3.5 text-[#636366] shrink-0" />
                       )}
                     </button>
                   );
