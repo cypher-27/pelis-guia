@@ -211,6 +211,17 @@ export function App() {
     }
   }, [isLast, totalSubs, allSubsDone, step, doneSubs, phase, current.id, subSteps]);
 
+  const handleBack = useCallback(() => {
+    setCelebrated(false);
+    if (totalSubs > 0 && phase > 0) {
+      setPhase(phase - 1);
+      return;
+    }
+    if (step > 0) {
+      goToStep(step - 1);
+    }
+  }, [totalSubs, phase, step, goToStep]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -219,11 +230,11 @@ export function App() {
         return;
       }
       if (e.key === 'ArrowRight') handleContinue();
-      if (e.key === 'ArrowLeft' && step > 0) goToStep(step - 1);
+      if (e.key === 'ArrowLeft') handleBack();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [step, handleContinue, goToStep]);
+  }, [handleContinue, handleBack]);
 
   function handleTouchStart(e: React.TouchEvent) {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -235,7 +246,7 @@ export function App() {
     touchStartX.current = null;
     if (Math.abs(dx) < 55) return;
     if (dx < 0) handleContinue();
-    if (dx > 0 && step > 0) goToStep(step - 1);
+    if (dx > 0) handleBack();
   }
 
   function selectSubStep(idx: number) {
@@ -518,7 +529,7 @@ export function App() {
           {!isFirst && (
             <button
               type="button"
-              onClick={() => goToStep(step - 1)}
+              onClick={handleBack}
               className="h-11 px-4 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[#F5F5F7] text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
               aria-label="Paso anterior"
             >
