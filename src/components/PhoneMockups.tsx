@@ -7,7 +7,6 @@ import {
   Dices,
   Download,
   FileCode2,
-  Film,
   Fingerprint,
   Heart,
   KeyRound,
@@ -20,6 +19,7 @@ import {
   Users,
   Wifi,
 } from 'lucide-react';
+import { PelisIcon } from './PelisIcon';
 
 /** Pulsing finger-tap indicator positioned over any target inside the phone frame */
 function TapIndicator({
@@ -141,9 +141,7 @@ export function WelcomeMockup() {
         </div>
 
         <div className="relative z-10 flex flex-col items-center">
-          <div className="w-19 h-19 rounded-[22px] bg-gradient-to-b from-[#2A2A32] to-[#111116] border border-white/20 shadow-[0_20px_50px_rgba(0,0,0,0.9)] flex items-center justify-center">
-            <Film className="w-8.5 h-8.5 text-[#F5F5F7]" strokeWidth={1.6} />
-          </div>
+          <PelisIcon className="w-20 h-20 rounded-[22px] shadow-[0_20px_50px_rgba(0,0,0,0.9)]" />
           <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] border border-white/12 backdrop-blur-md">
             <Heart className="w-3 h-3 fill-[#FF453A] text-[#FF453A]" />
             <span className="text-[11px] font-medium text-[#F5F5F7]">
@@ -390,7 +388,7 @@ export function RegisterMockup({ phase }: { phase: number }) {
         <div className="h-full flex flex-col justify-center bg-black p-3">
           <div className="rounded-2xl bg-[#121216] border border-white/10 p-2.5 space-y-1.5 text-[9.5px]">
             <div className="flex items-center justify-center gap-1.5 pb-0.5">
-              <Film className="w-3.5 h-3.5 text-white" />
+              <PelisIcon className="w-5 h-5" />
               <span className="text-[12px] font-semibold text-white">Pelis</span>
             </div>
             <div className="px-2 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-between">
@@ -507,8 +505,8 @@ export function InstallPwaMockup({ phase }: { phase: number }) {
             </div>
 
             <div className="flex flex-col items-center gap-1 animate-pop-in">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#2A2A32] to-[#111115] border-2 border-[#30D158] shadow-[0_0_20px_rgba(48,209,88,0.45)] flex items-center justify-center">
-                <Film className="w-4.5 h-4.5 text-white" />
+              <div className="rounded-[12px] p-[1.5px] bg-[#30D158] shadow-[0_0_20px_rgba(48,209,88,0.45)]">
+                <PelisIcon className="w-9.5 h-9.5" />
               </div>
               <span className="text-[9px] font-semibold text-white">Pelis</span>
             </div>
@@ -571,9 +569,7 @@ export function InteractiveTourMockup() {
         <div className="h-full flex flex-col bg-black">
           <div className="px-3 py-1.5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <div className="w-4.5 h-4.5 rounded-md bg-[#1C1C22] border border-white/10 flex items-center justify-center">
-                <Film className="w-2.5 h-2.5 text-white" />
-              </div>
+              <PelisIcon className="w-4.5 h-4.5" />
               <span className="text-[11px] font-semibold text-white">Pelis</span>
             </div>
             <span className="w-4.5 h-4.5 rounded-full bg-[#BF5AF2] text-[9px] font-semibold text-white flex items-center justify-center">

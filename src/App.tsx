@@ -5,7 +5,6 @@ import {
   Check,
   ChevronRight,
   ExternalLink,
-  Film,
   Heart,
   HelpCircle,
   RotateCcw,
@@ -15,6 +14,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { PelisIcon } from './components/PelisIcon';
 import {
   ImportConfMockup,
   InstallPwaMockup,
@@ -196,6 +196,17 @@ export function App() {
     }
   }, [step, maxUnlockedStep, doneMap]);
 
+  const clearSlidesFrom = useCallback((fromSlideIdx: number) => {
+    setDoneMap((prev) => {
+      const next = { ...prev };
+      for (let i = fromSlideIdx; i < STEPS.length; i++) {
+        delete next[STEPS[i].id];
+      }
+      return next;
+    });
+    setMaxUnlockedStep(fromSlideIdx);
+  }, []);
+
   const goToStep = useCallback(
     (nextIdx: number) => {
       if (nextIdx === step || nextIdx < 0 || nextIdx >= STEPS.length) return;
@@ -203,9 +214,13 @@ export function App() {
       if (nextIdx > step && nextIdx > maxUnlockedStep && !allSubsDone) return;
       setCelebrated(false);
       setDir(nextIdx > step ? 1 : -1);
+      // When going back to an earlier slide, uncheck that slide and everything after it
+      if (nextIdx < step) {
+        clearSlidesFrom(nextIdx);
+      }
       setStep(nextIdx);
     },
-    [step, maxUnlockedStep, allSubsDone]
+    [step, maxUnlockedStep, allSubsDone, clearSlidesFrom]
   );
 
   const handleContinue = useCallback(() => {
@@ -242,14 +257,37 @@ export function App() {
 
   const handleBack = useCallback(() => {
     setCelebrated(false);
-    if (totalSubs > 0 && phase > 0) {
-      setPhase(phase - 1);
-      return;
+    if (totalSubs > 0) {
+      // If current sub-step is already green (e.g. all completed), uncheck it first
+      if (allSubsDone) {
+        const targetPhase = Math.max(0, totalSubs - 1);
+        setDoneMap((prev) => {
+          const next = { ...prev };
+          for (let i = step + 1; i < STEPS.length; i++) delete next[STEPS[i].id];
+          next[current.id] = (prev[current.id] ?? []).filter((i) => i < targetPhase);
+          return next;
+        });
+        setMaxUnlockedStep(step);
+        setPhase(targetPhase);
+        return;
+      }
+      if (phase > 0) {
+        const prevPhase = phase - 1;
+        setDoneMap((prev) => {
+          const next = { ...prev };
+          for (let i = step + 1; i < STEPS.length; i++) delete next[STEPS[i].id];
+          next[current.id] = (prev[current.id] ?? []).filter((i) => i < prevPhase);
+          return next;
+        });
+        setMaxUnlockedStep(step);
+        setPhase(prevPhase);
+        return;
+      }
     }
     if (step > 0) {
       goToStep(step - 1);
     }
-  }, [totalSubs, phase, step, goToStep]);
+  }, [totalSubs, allSubsDone, phase, step, current.id, goToStep]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -279,8 +317,20 @@ export function App() {
   }
 
   function selectSubStep(idx: number) {
-    // Tapping an already-active sub-step marks it green and advances; tapping another focuses it
-    if (idx === phase && !doneSubs.includes(idx)) {
+    // If she taps a sub-step that is already green, uncheck it and everything after it
+    if (doneSubs.includes(idx)) {
+      setDoneMap((prev) => {
+        const next = { ...prev };
+        for (let i = step + 1; i < STEPS.length; i++) delete next[STEPS[i].id];
+        next[current.id] = (prev[current.id] ?? []).filter((i) => i < idx);
+        return next;
+      });
+      setMaxUnlockedStep(step);
+      setPhase(idx);
+      return;
+    }
+    // Tapping the currently active unchecked sub-step marks it green and advances
+    if (idx === phase) {
       const nextDone = [...doneSubs, idx];
       setDoneMap((prev) => ({ ...prev, [current.id]: nextDone }));
       const nextPending = subSteps.findIndex((_, i) => !nextDone.includes(i));
@@ -328,9 +378,7 @@ export function App() {
               onClick={() => goToStep(0)}
               className="flex items-center gap-2 cursor-pointer"
             >
-              <div className="w-6.5 h-6.5 rounded-lg bg-gradient-to-b from-[#26262C] to-[#121216] border border-white/12 flex items-center justify-center">
-                <Film className="w-3.5 h-3.5 text-[#F5F5F7]" strokeWidth={1.9} />
-              </div>
+              <PelisIcon className="w-7 h-7" />
               <span className="text-[14px] font-semibold tracking-[-0.02em] text-[#F5F5F7]">
                 Pelis
               </span>
